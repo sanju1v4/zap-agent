@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Zap — autonomous run</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F2EFE8; --card:#F7F5EF; --white:#FBFAF6;
+  --ink:#1A1A18; --mut:#8B867D; --mut2:#B4AFA4; --line:#E5E1D7; --line2:#D8D3C7;
+  --green:#2BBE6A; --green-d:#1C9A53; --green-soft:#E4F4E9;
+  --amber:#A8631F; --amber-soft:#F4E9D8;
+  --sans:"Geist",system-ui,sans-serif; --mono:"Geist Mono",ui-monospace,monospace;
+  --ease:cubic-bezier(.22,.68,.16,1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);line-height:1.5;
+  padding:clamp(1.2rem,5vw,3rem);-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+.app{max-width:940px;margin:0 auto}
+.lbl{font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);font-weight:500}
+
+.hero{margin-bottom:2.4rem}
+.hero h1{font-size:clamp(2.1rem,5.2vw,3.2rem);font-weight:600;line-height:1.04;letter-spacing:-.03em;margin:.7rem 0 .8rem}
+.hero h1 .m{color:var(--mut2)}
+.hero p{color:var(--mut);font-size:1.05rem;max-width:48ch}
+.cta{display:flex;align-items:center;gap:.8rem;margin-top:1.5rem}
+button{font-family:var(--sans);font-size:.95rem;font-weight:500;cursor:pointer;transition:.2s var(--ease);letter-spacing:-.01em}
+.run{background:var(--green);color:#fff;border:none;border-radius:999px;padding:.78rem 1.7rem}
+.run:hover{background:var(--green-d)}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line2);border-radius:999px;padding:.78rem 1.5rem}
+.ghost:hover:not(:disabled){border-color:var(--ink)}
+button:disabled{opacity:.4;cursor:not-allowed}
+
+.meters{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem;margin-bottom:2rem}
+.meter{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:1.3rem 1.4rem}
+.meter .ml{font-size:.8rem;color:var(--mut);display:flex;justify-content:space-between}
+.meter .mv{font-family:var(--mono);font-size:2rem;font-weight:500;margin-top:.4rem;letter-spacing:-.02em}
+.bar{height:5px;border-radius:3px;background:var(--line2);margin-top:.85rem;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--green);border-radius:3px;transition:width .6s var(--ease)}
+
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1.1rem}
+.fact{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:1.1rem 1.2rem;
+  opacity:0;transform:translateY(6px);transition:opacity .45s var(--ease),transform .45s var(--ease)}
+.fact.show{opacity:1;transform:none}
+.fact .fl{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.fact .fv{display:block;margin-top:.5rem;font-size:1.05rem;letter-spacing:-.01em;word-break:break-all}
+.fact .fv.pass{color:var(--green-d)}
+.fact .fv.fail{color:var(--amber)}
+
+.goal{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.95rem 1.2rem;font-size:1rem;
+  margin-bottom:2.2rem;display:flex;gap:.7rem;align-items:center;opacity:0;transition:opacity .5s var(--ease)}
+.goal .gl{color:var(--mut);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase}
+.goal.show{opacity:1}
+.mono{font-family:var(--mono)}
+
+.sec{margin-bottom:2.4rem}
+.sec h2{font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);font-weight:500;
+  margin-bottom:1rem;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.sec h2 .hint{text-transform:none;letter-spacing:0;color:var(--mut2);font-size:.8rem}
+.model{font-family:var(--mono);font-size:.72rem;color:var(--mut2);font-weight:400;letter-spacing:0}
+
+.reg{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--card)}
+.rrow{display:grid;grid-template-columns:1.7fr .8fr 1.4fr .9fr .7fr;gap:.7rem;align-items:center;
+  padding:.85rem 1.2rem;border-top:1px solid var(--line);font-size:.92rem;opacity:0;transform:translateY(6px);
+  transition:opacity .45s var(--ease),transform .45s var(--ease)}
+.rrow:first-child{border-top:none}
+.rrow.show{opacity:1;transform:none}
+.rrow.head{font-size:.66rem;color:var(--mut);text-transform:uppercase;letter-spacing:.1em;opacity:1;transform:none}
+.rrow.win{background:var(--green-soft)}
+.rrow.out{opacity:.5}
+.rrow.out.show{opacity:.5}
+.svc{display:flex;flex-direction:column;gap:2px}
+.svc-name{display:flex;align-items:center;gap:.45rem;font-weight:500}
+.cat{font-size:.72rem;color:var(--mut2)}
+.svc .ck{color:var(--green-d);font-family:var(--mono)}
+.rep{font-family:var(--mono);font-size:.84rem;color:var(--mut)}
+.net{font-size:.84rem}
+.net.ok{color:var(--green-d)}
+.net.no{color:var(--amber)}
+.scorev{font-family:var(--mono);font-weight:500;text-align:right;letter-spacing:-.02em}
+.reason{grid-column:1/-1;font-size:.8rem;color:var(--amber);margin-top:.25rem}
+
+.exec{display:grid;grid-template-columns:1.6fr 1fr;gap:1.4rem}
+@media(max-width:720px){.exec{grid-template-columns:1fr}.meters{grid-template-columns:1fr}.rrow{grid-template-columns:1.4fr .9fr 1fr}.rrow .rep,.rrow .net{display:none}}
+.log{display:flex;flex-direction:column;gap:.6rem}
+.item{border:1px solid var(--line);border-radius:14px;padding:.75rem .95rem;background:var(--card);font-size:.92rem;
+  opacity:0;transform:translateY(8px);transition:.45s var(--ease)}
+.item.show{opacity:1;transform:none}
+.item .t{font-size:.7rem;color:var(--mut2);font-family:var(--mono);margin-bottom:.2rem}
+.item.pay{border-color:#BFE7CC;background:var(--green-soft)}
+.item.err{border-color:#E3D2B6;background:var(--amber-soft)}
+.item.err .t{color:var(--amber)}
+.item.done{border-color:#BFE7CC;background:var(--green-soft)}
+.item b{font-weight:500}
+.receipts h3,.dlh{font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);font-weight:500;margin-bottom:.8rem}
+.rcpt{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:13px;
+  padding:.65rem .85rem;margin-bottom:.55rem;background:var(--card);opacity:0;transform:translateY(8px);transition:.4s var(--ease)}
+.rcpt.show{opacity:1;transform:none}
+.rcpt .info .co{font-size:.9rem;font-weight:500}
+.rcpt .info .tag{font-size:.68rem;color:var(--mut)}
+.rcpt .info .hash{font-family:var(--mono);font-size:.74rem;color:var(--mut);display:flex;align-items:center;gap:.3rem;cursor:pointer;margin-top:.15rem}
+.rcpt .info .hash:hover{color:var(--green-d)}
+.rcpt .amt{font-family:var(--mono);font-size:.9rem}
+.empty{color:var(--mut2);font-size:.88rem;border:1px dashed var(--line2);border-radius:13px;padding:1rem;text-align:center}
+
+.dl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:1.1rem}
+.dl-job{border:1px solid var(--line);border-radius:18px;background:var(--card);padding:1.1rem 1.2rem;
+  opacity:0;transform:translateY(10px);transition:.5s var(--ease)}
+.dl-job.show{opacity:1;transform:none}
+.dl-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.9rem}
+.dl-top .role{font-weight:500;font-size:1rem}
+.dl-top .co{font-size:.82rem;color:var(--mut)}
+.dl-badge{font-family:var(--mono);font-size:.78rem;color:var(--green-d);background:var(--green-soft);
+  border-radius:999px;padding:.28rem .7rem;white-space:nowrap}
+.dl-item{border-top:1px solid var(--line)}
+.dl-item:first-of-type{border-top:none}
+.dl-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:.5rem;background:none;border:none;
+  padding:.7rem 0;text-align:left;color:var(--ink);font-size:.9rem;font-weight:500;font-family:var(--sans)}
+.dl-head .chev{color:var(--mut2);transition:transform .25s var(--ease);font-family:var(--mono);font-size:.8rem}
+.dl-item.open .dl-head .chev{transform:rotate(90deg)}
+.dl-body{display:none;padding:0 0 .9rem;font-size:.86rem;color:var(--ink)}
+.dl-item.open .dl-body{display:block}
+.score-bar{height:6px;border-radius:3px;background:var(--line2);overflow:hidden;margin:.2rem 0 .6rem}
+.score-bar i{display:block;height:100%;background:var(--green);border-radius:3px}
+.gaps{display:flex;flex-wrap:wrap;gap:.35rem}
+.gap{font-size:.74rem;color:var(--amber);background:var(--amber-soft);border-radius:999px;padding:.18rem .55rem}
+.patch{list-style:none;display:flex;flex-direction:column;gap:.45rem}
+.patch li{padding-left:.9rem;position:relative;color:var(--ink);line-height:1.45}
+.patch li:before{content:"+";position:absolute;left:0;color:var(--green-d);font-family:var(--mono)}
+.letter{white-space:pre-line;line-height:1.55;color:var(--ink)}
+.dl-actions{display:flex;gap:.6rem;margin-top:.7rem}
+.mini{font-size:.78rem;border:1px solid var(--line2);border-radius:999px;padding:.35rem .8rem;background:none;color:var(--ink);
+  display:inline-flex;align-items:center;gap:.3rem}
+.mini:hover{border-color:var(--green-d);color:var(--green-d)}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation:none!important}}
+.foot{margin-top:1rem;font-size:.8rem;color:var(--mut2)}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="hero">
+    <div class="lbl">Agent side · autonomous run</div>
+    <h1>Agent Zap, <span class="m">thinking out loud</span></h1>
+    <p>One honest run: Agent Zap calls the gateway’s paid <b class="mono">/apply</b> endpoint, gets a <b class="mono">402</b>, checks the payee against its allowlist, pays the real price in testnet USDC, and hands the finished work back — no human in the loop.</p>
+    <div class="cta">
+      <button class="run" id="run">Run Agent Zap</button>
+      <button class="ghost" id="reset" disabled>Reset</button>
+    </div>
+  </div>
+
+  <div class="meters">
+    <div class="meter">
+      <div class="ml"><span>Agent Zap wallet · testnet USDC</span><span>balance after run</span></div>
+      <div class="mv"><span id="usdcBal">—</span> USDC</div>
+    </div>
+    <div class="meter">
+      <div class="ml"><span>Agent Zap wallet · ALGO</span><span class="mono">network fee 0.001</span></div>
+      <div class="mv"><span id="algoBal">—</span> ALGO</div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>1 · the paid call <span class="hint">— real values from the gateway’s 402</span></h2>
+    <div class="facts" id="facts">
+      <div class="fact" id="factPrice"><span class="fl">discovered price</span><span class="fv mono" id="fPrice">—</span></div>
+      <div class="fact" id="factPayTo"><span class="fl">payTo</span><span class="fv mono" id="fPayTo">—</span></div>
+      <div class="fact" id="factAllow"><span class="fl">allowlist</span><span class="fv" id="fAllow">—</span></div>
+      <div class="fact" id="factFee"><span class="fl">network fee</span><span class="fv mono">0.001 ALGO</span></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>2 · settle the payment</h2>
+    <div class="exec">
+      <div class="log" id="log"></div>
+      <div class="receipts">
+        <h3>receipt</h3>
+        <div id="receipts"><div class="empty" id="rcptEmpty">the settled payment appears here with its on-chain tx</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>3 · deliverables <span class="hint">— collected for the job-seeker</span></h2>
+    <div id="deliverables"><div class="empty" id="dlEmpty">the finished score, patch pack &amp; cover letter land here</div></div>
+  </div>
+
+  <p class="foot">Live on Algorand testnet — a real USDC payment and real settlement. The tx hash links to the on-chain transaction on Lora; wallet balances are read from the testnet indexer after the payment settles.</p>
+</div>
+
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  window._letters={};
+  let token=0, _timers=[];
+  const sleep=ms=>new Promise(r=>{const t=setTimeout(r,ms); _timers.push(t);});
+  const EXPLORER_TX="https://lora.algokit.io/testnet/tx/";
+
+  // ── Formatting helpers ───────────────────────────────────────────────────────
+  // Shorten a long tx hash / address for display, keeping head + tail.
+  const shorten=h=>{ h=String(h||""); return h.length>18?h.slice(0,8)+"…"+h.slice(-6):h; };
+  // Pull the dollar figure out of the gateway's price string ("$0.27 (270000 …)").
+  function parsePrice(p){
+    if(typeof p==="number") return p;
+    const m=String(p||"").match(/\$\s*([0-9]+(?:\.[0-9]+)?)/);
+    return m?parseFloat(m[1]):null;
+  }
+  // Format a balance (or "—" when the indexer lookup returned null).
+  const fmtBal=(v,dp)=> (v==null||isNaN(Number(v)))?"—":Number(v).toFixed(dp);
+  // Recover the 58-char Algorand payee address from the refusal message.
+  const extractAddr=s=>{ const m=String(s||"").match(/[A-Z2-7]{58}/); return m?m[0]:null; };
+
+  // ── DOM helpers (same visual style as before) ─────────────────────────────────
+  function logItem(cls,time,html){
+    const d=document.createElement("div"); d.className="item "+cls;
+    d.innerHTML='<div class="t">'+time+'</div>'+html;
+    $("log").appendChild(d); requestAnimationFrame(()=>d.classList.add("show"));
+  }
+  const showFact=id=>{ const el=$(id); if(el) el.classList.add("show"); };
+  function addReceipt(co,amtTxt,display,url){
+    const e=$("rcptEmpty"); if(e) e.remove();
+    const r=document.createElement("div"); r.className="rcpt";
+    r.innerHTML='<div class="info"><div class="co">'+co+'</div><div class="tag">atomic · score + patch + letter</div><div class="hash" onclick="window.open(\''+url+'\',\'_blank\')">'+display+' &#8599;</div></div><div class="amt">'+amtTxt+'</div>';
+    $("receipts").appendChild(r); requestAnimationFrame(()=>r.classList.add("show"));
+  }
+  function addDeliverable(j){
+    const e=$("dlEmpty"); if(e) e.remove();
+    window._letters[j.key]=j.letter;
+    let grid=$("deliverables").querySelector(".dl-grid");
+    if(!grid){ grid=document.createElement("div"); grid.className="dl-grid"; $("deliverables").appendChild(grid); }
+    const gaps=j.gaps.map(g=>'<span class="gap">'+g+'</span>').join("");
+    const patch=j.patch.map(p=>'<li>'+p+'</li>').join("");
+    const card=document.createElement("div"); card.className="dl-job";
+    card.innerHTML=
+      '<div class="dl-top"><div><div class="role">'+j.role+'</div><div class="co">'+j.co+'</div></div><div class="dl-badge">ATS '+j.score+'</div></div>'+
+      '<div class="dl-item"><button class="dl-head" onclick="this.parentNode.classList.toggle(\'open\')">ATS score<span class="chev">&#9656;</span></button>'+
+        '<div class="dl-body"><div class="mono" style="font-size:1.3rem">'+j.score+'<span style="color:var(--mut)">/100</span></div><div class="score-bar"><i style="width:'+j.score+'%"></i></div><div style="color:var(--mut);margin-bottom:.4rem">gaps to close</div><div class="gaps">'+gaps+'</div></div></div>'+
+      '<div class="dl-item"><button class="dl-head" onclick="this.parentNode.classList.toggle(\'open\')">Patch pack<span class="chev">&#9656;</span></button>'+
+        '<div class="dl-body">'+(j.match!=null?'<div style="color:var(--mut);margin-bottom:.5rem">projected match: <b class="mono">'+j.match+'%</b></div>':'')+'<ul class="patch">'+patch+'</ul></div></div>'+
+      '<div class="dl-item"><button class="dl-head" onclick="this.parentNode.classList.toggle(\'open\')">Cover letter<span class="chev">&#9656;</span></button>'+
+        '<div class="dl-body"><div class="letter">'+j.letter+'</div><div class="dl-actions"><button class="mini" onclick="downloadLetter(\''+j.key+'\')">&#8595; download</button><button class="mini" onclick="window.open(\'https://zapresume.de/edit-resume\',\'_blank\')">open in editor &#8599;</button></div></div></div>';
+    grid.appendChild(card); requestAnimationFrame(()=>card.classList.add("show"));
+  }
+  window.downloadLetter=function(key){
+    const t=window._letters[key]||""; const b=new Blob([t],{type:"text/plain"});
+    const u=URL.createObjectURL(b); const a=document.createElement("a");
+    a.href=u; a.download="cover-letter-"+key+".txt"; a.click(); URL.revokeObjectURL(u);
+  };
+
+  // Coerce a value to readable text — guarantees we never render "[object Object]".
+  // Patch / keyword items are expected to be plain strings; if a payload hands us
+  // an object instead, pull a sensible text field rather than stringifying it.
+  function toText(v){
+    if(typeof v==="string") return v;
+    if(v==null) return "";
+    if(typeof v==="object") return v.suggestion||v.text||v.edit||v.after||v.change||v.patch||v.keyword||v.skill||JSON.stringify(v);
+    return String(v);
+  }
+
+  // Map the live { deliverables:{ score, patch, cover_letter } } payload onto the
+  // SAME card shape addDeliverable() renders. patch.experience_patches are the
+  // human-readable edits; estimated_match_after is the projected ATS match.
+  function jobFromLive(data){
+    const d=data.deliverables||{}, sc=d.score||{}, pa=d.patch||{};
+    return {
+      key:"live", role:"Backend Engineer", co:"ZapResume · /apply",
+      score: sc.ats_score!=null?sc.ats_score:0,
+      gaps: Array.isArray(sc.missing_keywords)?sc.missing_keywords.map(toText):[],
+      patch: Array.isArray(pa.experience_patches)?pa.experience_patches.map(toText):[],
+      match: pa.estimated_match_after!=null?pa.estimated_match_after:null,
+      letter: typeof d.cover_letter==="string"?d.cover_letter:""
+    };
+  }
+
+  function reset(){
+    token++; _timers.forEach(clearTimeout); _timers=[];
+    $("log").innerHTML="";
+    $("receipts").innerHTML='<div class="empty" id="rcptEmpty">the settled payment appears here with its on-chain tx</div>';
+    $("deliverables").innerHTML='<div class="empty" id="dlEmpty">the finished score, patch pack &amp; cover letter land here</div>';
+    $("usdcBal").textContent="—"; $("algoBal").textContent="—";
+    $("fPrice").textContent="—"; $("fPayTo").textContent="—";
+    const al=$("fAllow"); al.textContent="—"; al.classList.remove("pass","fail");
+    ["factPrice","factPayTo","factAllow","factFee"].forEach(id=>$(id).classList.remove("show"));
+    $("run").disabled=false; $("reset").disabled=true;
+  }
+  $("reset").onclick=reset;
+
+  // Hit the real /run-agent on this same origin. ALWAYS resolves (never throws):
+  //   { mode:"success", data }   ok:true  — real price / payTo / txHash / balances / deliverables
+  //   { mode:"refused", ... }    ok:false — show Agent Zap declining (stage + error)
+  //   { mode:"offline", ... }              — request failed entirely (no fake data shown)
+  async function resolveOutcome(){
+    try{
+      const res=await fetch("/run-agent",{method:"POST"});
+      const data=await res.json();
+      if(data && data.ok){ console.log("[zapresume] /run-agent → LIVE success",data); return {mode:"success",data}; }
+      console.log("[zapresume] /run-agent → LIVE refusal",data);
+      return {mode:"refused", stage:(data&&data.stage)||"unknown", error:(data&&data.error)||"the request was refused"};
+    }catch(err){
+      console.warn("[zapresume] /run-agent unreachable → DEMO OFFLINE",err);
+      return {mode:"offline", error:String((err&&err.message)||err)};
+    }
+  }
+
+  async function run(){
+    reset(); const my=++token; $("run").disabled=true; $("reset").disabled=false;
+    // Fire the real request now; resolve it behind the short intro so the wait is hidden.
+    const outcome=resolveOutcome();
+
+    // The network fee is a known Algorand constant — reveal it straight away.
+    showFact("factFee");
+    await sleep(300); if(my!==token)return;
+    logItem("","step","<b>Calling /apply</b> with no payment — expecting <b style='color:var(--amber)'>402 Payment Required</b>…");
+    await sleep(700); if(my!==token)return;
+
+    const o=await outcome; if(my!==token)return;
+
+    // ── gateway unreachable — honest offline state, no fake numbers ──
+    if(o.mode==="offline"){
+      logItem("err","offline","<b>Demo offline — gateway unreachable.</b> Couldn’t reach <b class='mono'>POST /run-agent</b> ("+o.error+"). Start the gateway and run again.");
+      $("run").disabled=false;
+      return;
+    }
+
+    // ── ok:false — allowlist refusal (or another stage). Show the refusal. ──
+    if(o.mode==="refused"){
+      const addr=extractAddr(o.error);
+      if(addr){ $("fPayTo").textContent=shorten(addr); showFact("factPayTo"); }
+      const al=$("fAllow"); al.textContent="FAIL"; al.classList.add("fail"); showFact("factAllow");
+      await sleep(500); if(my!==token)return;
+      if(o.stage==="allowlist"){
+        logItem("","decide","<b>402 received.</b> Checking the payee"+(addr?" "+shorten(addr):"")+" against the allowlist before signing…");
+        await sleep(800); if(my!==token)return;
+        logItem("err","stop","<b>Refused to pay.</b> "+(addr?"Payee "+shorten(addr)+" ":"The payee ")+"is not on the allowlist — no payment was signed, the wallet was never touched.");
+        await sleep(700); if(my!==token)return;
+        logItem("done","done","<b>Stopped safely.</b> Agent Zap declined the spend and collected nothing — the guardrail held.");
+      }else{
+        logItem("err","stop","<b>Run halted at the "+o.stage+" stage.</b> "+o.error);
+        await sleep(700); if(my!==token)return;
+        logItem("done","done","<b>No artifacts collected.</b> Agent Zap surfaced the failure instead of returning a half-finished result.");
+      }
+      $("run").disabled=false;
+      return;
+    }
+
+    // ── ok:true — the real successful run, driven entirely by the response ──
+    const data=o.data;
+    const amt=parsePrice(data.price);
+    const priceLabel = amt==null ? (data.price||"—") : "$"+amt.toFixed(2);
+    const payTo = data.payTo||null;
+    const full = data.txHash||null;
+
+    // Facts straight from the real 402.
+    $("fPrice").textContent=priceLabel; showFact("factPrice");
+    await sleep(350); if(my!==token)return;
+    $("fPayTo").textContent=payTo?shorten(payTo):"—"; showFact("factPayTo");
+    await sleep(350); if(my!==token)return;
+    const al=$("fAllow"); al.textContent=data.allowlistPassed?"PASS":"—"; if(data.allowlistPassed) al.classList.add("pass"); showFact("factAllow");
+    await sleep(450); if(my!==token)return;
+
+    logItem("","decide","<b>402 received.</b> Payee "+(payTo?shorten(payTo)+" ":"")+"is on the allowlist → authorizing one atomic "+priceLabel+" payment for score + patch + cover letter.");
+    await sleep(800); if(my!==token)return;
+
+    logItem("pay","settle","Signed the payment &amp; retried with <b>X-PAYMENT</b> → <b>200 OK</b>. Settled on-chain as "+(full?shorten(full):"a single group")+".");
+    addReceipt("ZapResume · /apply", priceLabel, full?shorten(full):"settled", full?(EXPLORER_TX+full):"https://lora.algokit.io/testnet");
+    await sleep(600); if(my!==token)return;
+
+    // Real post-settlement balances from the indexer (or "—" when null).
+    $("usdcBal").textContent=fmtBal(data.agentUsdcBalance,2);
+    $("algoBal").textContent=fmtBal(data.agentAlgoBalance,3);
+
+    const j=jobFromLive(data);
+    const words = j.letter ? j.letter.split(/\s+/).filter(Boolean).length : 0;
+    logItem("","verify","Verified value: ATS "+j.score+"/100, patch pack ("+j.patch.length+" edits), cover letter ("+words+" words). ✓ Collected.");
+    addDeliverable(j);
+    await sleep(800); if(my!==token)return;
+
+    logItem("done","done","<b>Done.</b> One application · one atomic payment"+(amt!=null?" of $"+amt.toFixed(2):"")+" · all artifacts collected for the job-seeker.");
+    $("run").disabled=false;
+  }
+  $("run").onclick=run;
+})();
+</script>
+</body>
+</html>

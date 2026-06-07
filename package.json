@@ -1,0 +1,33 @@
+{
+  "name": "zapresume-gateway",
+  "version": "1.0.0",
+  "description": "Thin x402 payment gateway in front of the ZapResume Flask backend (Algorand testnet)",
+  "main": "index.ts",
+  "type": "module",
+  "scripts": {
+    "start": "tsx index.ts",
+    "dev": "tsx watch index.ts"
+  },
+  "keywords": [
+    "x402",
+    "algorand",
+    "payments",
+    "hono"
+  ],
+  "author": "",
+  "license": "ISC",
+  "packageManager": "pnpm@10.6.4",
+  "devDependencies": {
+    "@types/node": "^25.3.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.19.9",
+    "@x402/avm": "^2.11.0",
+    "@x402/core": "^2.11.0",
+    "@x402/hono": "^2.11.0",
+    "dotenv": "^17.3.1",
+    "hono": "^4.12.2"
+  }
+}

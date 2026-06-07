@@ -1,0 +1,6 @@
+node_modules/
+.env
+agent/.env
+agent/node_modules/
+.claude/
+*.log
